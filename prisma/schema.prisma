@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  clerkId   String     @unique
+  email     String     @unique
+  name      String?
+  avatar    String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  resumes         Resume[]
+  jobDescriptions JobDescription[]
+  analyses        Analysis[]
+  tailoredResumes TailoredResume[]
+}
+
+model Resume {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  fileName  String
+  fileUrl   String
+  fileType  String   // 'pdf' | 'docx'
+  originalText String @db.Text
+  
+  parsedData Json?   // Stores extracted info: skills, experience, education, etc.
+  atsScore  Float?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  analyses Analysis[]
+  tailoredResumes TailoredResume[]
+}
+
+model JobDescription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title     String
+  company   String?
+  content   String   @db.Text
+  
+  extractedKeywords Json?
+  requiredSkills    Json?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  analyses Analysis[]
+}
+
+model Analysis {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  resumeId  String
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  
+  jdId      String
+  jd        JobDescription @relation(fields: [jdId], references: [id], onDelete: Cascade)
+  
+  atsScore  Float
+  atsStrengths Json?
+  atsWeaknesses Json?
+  atsSuggestions Json?
+  
+  matchScore Float
+  missingSkills Json?
+  keywordGaps Json?
+  matchSuggestions Json?
+  
+  recruiterFeedback String? @db.Text
+  careerRecommendations Json?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TailoredResume {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  resumeId  String
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  
+  jdId      String?
+  
+  tailoredContent String @db.Text
+  tailoredData Json?  // Parsed tailored resume data
+  
+  pdfUrl    String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+}
